@@ -49,7 +49,7 @@ Advance ₹${x.adv}
     if(window.Android && Android.shareText){
         Android.shareText(t);
     } else {
-        alert("Android sharing is not available.");
+        window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank");
     }
 }
 function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(bills(),null,2)],{type:'application/json'}));a.href=u;a.download='abees-garage-backup.json';a.click();URL.revokeObjectURL(u)}
