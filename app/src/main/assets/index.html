@@ -12,7 +12,7 @@
 <section class="card no-print"><div style="display:flex;justify-content:space-between;align-items:center"><div class="title">PARTS & LABOUR</div><button class="btn orange small" onclick="add()">+ Add item</button></div><div id="items"></div></section>
 <section class="card no-print"><div class="title">PAYMENT SUMMARY</div><div class="grid"><div><label>Advance ₹</label><input id="advance" type="number" min="0" value="0" oninput="calc()"></div><div><label>Discount ₹</label><input id="discount" type="number" min="0" value="0" oninput="calc()"></div></div><div style="margin-top:12px"><div class="row">Subtotal <b id="sub">₹0.00</b></div><div class="row">Discount <b id="dis">₹0.00</b></div><div class="row">Advance <b id="adv">₹0.00</b></div><div class="row big">BALANCE DUE <b id="bal">₹0.00</b></div></div></section>
 <section class="card no-print"><div class="title">GARAGE LOGO</div><label>Choose ABEES GARAGE logo image</label><input id="logoFile" type="file" accept="image/*"><p class="note">Bills and logo are stored in this browser on this phone. Export backups regularly; clearing browser data may erase saved bills.</p></section>
-<section class="card no-print"><div class="actions"><button class="btn orange wide" onclick="save()">SAVE BILL</button><button class="btn grey" onclick="printBill()">PRINT / PDF</button><button class="btn grey" onclick="whatsapp()">WHATSAPP</button><button class="btn grey" onclick="backup()">BACKUP</button><button class="btn grey" onclick="fresh()">NEW BILL</button></div></section>
+<section class="card no-print"><div class="actions"><button class="btn orange wide" onclick="save()">SAVE BILL</button><button class="btn orange wide" onclick="generateJpg()">GENERATE JPG BILL</button><button class="btn grey" onclick="printBill()">PRINT / PDF</button><button class="btn grey" onclick="whatsapp()">WHATSAPP</button><button class="btn grey" onclick="backup()">BACKUP</button><button class="btn grey" onclick="fresh()">NEW BILL</button></div></section>
 <section class="card no-print"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div class="title">BILL HISTORY</div><input id="search" placeholder="Search bills" style="max-width:52%;padding:8px" oninput="history()"></div><div id="history"></div></section>
 <section class="print"><div class="sheet"><div class="ptop"><div class="brand"><div class="logo" id="plogo">ABEES</div><div><h1>ABEES GARAGE</h1><b>SERVICE • REPAIR • CUSTOMIZE</b><div class="ptxt">Near Mother Care Hospital, Kulapadam Road<br>Phone: +91 85902 75640</div></div></div><div class="ptxt" style="text-align:right"><b>SERVICE BILL</b><br>Bill: <span id="pno"></span><br>Date: <span id="pdate"></span></div></div><p class="ptxt">Customer: <b id="pc"></b> &nbsp; Phone: <b id="pp"></b><br>Bike: <b id="pb"></b> &nbsp; Reg: <b id="pr"></b></p><table class="ptable"><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody id="pitems"></tbody></table><div class="summary"><div>Subtotal <b id="psub"></b></div><div>Discount <b id="pdis"></b></div><div>Advance <b id="padv"></b></div><div class="due">Balance due <b id="pbal"></b></div></div><div class="pfoot">Thank you for choosing ABEES GARAGE!<br>+91 85902 75640</div></div></section>
 <footer class="no-print" style="text-align:center;color:#777;font-size:11px">ABEES GARAGE BILLING PRO • MOBILE EDITION</footer></main>
@@ -31,7 +31,161 @@ function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function openBill(no){let x=bills().find(v=>v.no===no);if(!x)return;$('no').value=x.no;$('date').value=x.date;$('customer').value=x.c;$('phone').value=x.p;$('bike').value=x.b;$('reg').value=x.reg;$('advance').value=x.adv;$('discount').value=x.dis;$('items').innerHTML='';(x.items.length?x.items:[{d:'',q:1,r:0}]).forEach(i=>add(i.d,i.q,i.r));calc();scrollTo(0,0)}
 function removeBill(no){if(confirm('Delete '+no+'?')){localStorage.setItem(K,JSON.stringify(bills().filter(x=>x.no!==no)));history()}}
 function printBill(){let x=data();$('pno').textContent=x.no;$('pdate').textContent=x.date;$('pc').textContent=x.c||'-';$('pp').textContent=x.p||'-';$('pb').textContent=x.b||'-';$('pr').textContent=x.reg||'-';$('pitems').innerHTML=x.items.map((i,n)=>`<tr><td>${n+1}</td><td>${safe(i.d)}</td><td>${i.q}</td><td>${fmt(i.r)}</td><td>${fmt(i.q*i.r)}</td></tr>`).join('')||'<tr><td colspan="5">No items</td></tr>';$('psub').textContent=fmt(x.sub);$('pdis').textContent=fmt(x.dis);$('padv').textContent=fmt(x.adv);$('pbal').textContent=fmt(x.bal);window.print()}
-function whatsapp(){let x=data(),t=`*ABEES GARAGE*\n${x.no} | ${x.date}\nCustomer: ${x.c}\nBike: ${x.b} (${x.reg})\n`+x.items.map(i=>`${i.d}: ${i.q} x ${i.r} = ${(i.q*i.r).toFixed(2)}`).join('\n')+`\nSubtotal ₹${x.sub}\nDiscount ₹${x.dis}\nAdvance ₹${x.adv}\n*Balance ₹${x.bal}*\n+91 85902 75640`;open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+function whatsapp(){
+    let x=data();
+    let t=`*ABEES GARAGE*
+${x.no} | ${x.date}
+Customer: ${x.c}
+Bike: ${x.b} (${x.reg})
+
+${x.items.map(i=>`${i.d}: ${i.q} x ${i.r} = ${(i.q*i.r).toFixed(2)}`).join('\n')}
+
+Subtotal ₹${x.sub}
+Discount ₹${x.dis}
+Advance ₹${x.adv}
+*Balance ₹${x.bal}*
++91 85902 75640`;
+
+    if(window.Android && Android.shareText){
+        Android.shareText(t);
+    } else {
+        alert("Android sharing is not available.");
+    }
+}
+
+function generateJpg(){
+    let x=data();
+    // Recalculate payment balance immediately before JPG export
+    x.bal = Math.max(0, Number(x.sub||0) - Number(x.dis||0) - Number(x.adv||0));
+    if(!x.c && !x.b && !x.items.length){
+        alert('Please enter bill details first.');
+        return;
+    }
+    const W=1400, pad=75, rowH=76;
+    const H=850 + Math.max(x.items.length,1)*rowH;
+    const canvas=document.createElement('canvas');
+    canvas.width=W;
+    canvas.height=H;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,W,H);
+    function text(t,xp,yp,size,color='#222',weight='normal',align='left'){
+        ctx.font=weight+' '+size+'px Arial';
+        ctx.fillStyle=color;
+        ctx.textAlign=align;
+        ctx.fillText(String(t),xp,yp);
+    }
+    function line(y,color='#dddddd',width=2){
+        ctx.fillStyle=color;
+        ctx.fillRect(pad,y,W-pad*2,width);
+    }
+    function money(n){
+        return 'Rs. '+Number(n||0).toLocaleString('en-IN',{
+            minimumFractionDigits:2,
+            maximumFractionDigits:2
+        });
+    }
+    // Header
+    ctx.fillStyle='#111111';
+    ctx.fillRect(0,0,W,255);
+    ctx.fillStyle='#ff7a18';
+    ctx.fillRect(0,255,W,12);
+    // Logo
+    let logoSrc=localStorage.getItem('ag_logo');
+    function drawContent(){
+        text('ABEES GARAGE',pad+175,105,55,'#ff7a18','bold');
+        text('SERVICE  •  REPAIR  •  CUSTOMIZE',pad+175,150,23,'#ffffff','bold');
+        text('Near Mother Care Hospital, Kulapadam Road',pad+175,192,20,'#eeeeee');
+        text('+91 85902 75640',pad+175,225,21,'#ffffff','bold');
+        text('SERVICE BILL',W-pad,95,35,'#ffffff','bold','right');
+        text('BILL NO: '+(x.no||'-'),W-pad,145,23,'#ff7a18','bold','right');
+        text(x.date||'-',W-pad,185,19,'#ffffff','normal','right');
+        // Customer details
+        text('CUSTOMER DETAILS',pad,325,23,'#ff7a18','bold');
+        line(345,'#ff7a18',4);
+        text('Customer',pad,395,19,'#777777','bold');
+        text(x.c||'-',pad,435,27,'#111111','bold');
+        text('Phone',650,395,19,'#777777','bold');
+        text(x.p||'-',650,435,25,'#111111','bold');
+        text('Bike Model',pad,495,19,'#777777','bold');
+        text(x.b||'-',pad,535,25,'#111111','bold');
+        text('Registration',650,495,19,'#777777','bold');
+        text(x.reg||'-',650,535,25,'#111111','bold');
+        // Item table
+        let top=590;
+        ctx.fillStyle='#202024';
+        ctx.fillRect(pad,top,W-pad*2,65);
+        text('#',pad+25,top+42,20,'#ffffff','bold');
+        text('DESCRIPTION',pad+90,top+42,20,'#ffffff','bold');
+        text('QTY',W-510,top+42,20,'#ffffff','bold','right');
+        text('RATE',W-300,top+42,20,'#ffffff','bold','right');
+        text('AMOUNT',W-pad-20,top+42,20,'#ff7a18','bold','right');
+        let y=top+65;
+        (x.items.length?x.items:[{d:'No items',q:0,r:0}]).forEach((item,i)=>{
+            ctx.fillStyle=i%2===0?'#f5f5f5':'#ffffff';
+            ctx.fillRect(pad,y,W-pad*2,rowH);
+            text(i+1,pad+25,y+47,21);
+            text(item.d||'-',pad+90,y+47,21,'#222222','bold');
+            text(item.q,W-510,y+47,21,'#222222','normal','right');
+            text(money(item.r),W-300,y+47,20,'#222222','normal','right');
+            text(money(item.q*item.r),W-pad-20,y+47,21,'#111111','bold','right');
+            line(y+rowH-2);
+            y+=rowH;
+        });
+        // Totals
+        y+=35;
+        let sx=W-500;
+        text('Subtotal',sx,y,23,'#555555');
+        text(money(x.sub),W-pad,y,23,'#222222','bold','right');
+        y+=52;
+        text('Discount',sx,y,23,'#555555');
+        text(money(x.dis),W-pad,y,23,'#222222','bold','right');
+        y+=52;
+        text('Advance Paid',sx,y,23,'#555555');
+        text(money(x.adv),W-pad,y,23,'#222222','bold','right');
+        y+=30;
+        ctx.fillStyle='#202024';
+        ctx.fillRect(sx-20,y,W-pad-(sx-20),85);
+        text('BALANCE DUE',sx,y+54,25,'#ffffff','bold');
+        text(money(x.bal),W-pad-20,y+54,30,'#ff7a18','bold','right');
+        // Footer
+        let fy=y+145;
+        line(fy,'#ff7a18',4);
+        text('THANK YOU FOR CHOOSING ABEES GARAGE!',W/2,fy+55,25,'#222222','bold','center');
+        text('SERVICE  •  REPAIR  •  CUSTOMIZE',W/2,fy+95,18,'#777777','bold','center');
+        text('+91 85902 75640',W/2,fy+130,20,'#ff7a18','bold','center');
+        // Export
+        try{
+            let url=canvas.toDataURL('image/jpeg',0.95);
+            let base64=url.split(',')[1];
+            let filename='ABEES_'+String(x.no||'BILL').replace(/[^a-zA-Z0-9_-]/g,'_')+'.jpg';
+            if(window.Android && Android.shareJpg){
+                Android.shareJpg(base64,filename);
+            }else{
+                let a=document.createElement('a');
+                a.href=url;
+                a.download=filename;
+                a.click();
+            }
+        }catch(e){
+            alert('JPG generation failed: '+e.message);
+        }
+    }
+    if(logoSrc){
+        let img=new Image();
+        img.onload=()=>{
+            ctx.fillStyle='#ffffff';
+            ctx.fillRect(pad,55,130,130);
+            ctx.drawImage(img,pad,55,130,130);
+            drawContent();
+        };
+        img.onerror=drawContent;
+        img.src=logoSrc;
+    }else{
+        drawContent();
+    }
+}
+
 function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(bills(),null,2)],{type:'application/json'}));a.href=u;a.download='abees-garage-backup.json';a.click();URL.revokeObjectURL(u)}
 function fresh(){if(!confirm('Start a new bill? Save the current bill first if needed.'))return;['customer','phone','bike','reg'].forEach(x=>$(x).value='');$('advance').value=0;$('discount').value=0;$('items').innerHTML='';$('no').value=next();$('date').value=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});add();calc();scrollTo(0,0)}
 function logo(src){$('logo').innerHTML='<img src="'+src+'">';$('plogo').innerHTML='<img src="'+src+'">'}
